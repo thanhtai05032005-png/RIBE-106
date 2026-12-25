@@ -1,0 +1,2634 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý & Thống Kê Lịch Phòng Lab</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js for Statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Phosphor Icons / Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        lab: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            teal: '#0d9488',
+                            tealLight: '#ccfbf1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0284c7">
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="flask-conical" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">RIBE 106</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Cộng đồng sống khổ (Cột sống bất ổn)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btnExportCSV" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-sm" title="Xuất dữ liệu tuần ra file Excel/CSV">
+                    <i data-lucide="download" class="w-4 h-4 text-slate-500"></i>
+                    <span class="hidden sm:inline">Xuất CSV</span>
+                </button>
+                <button id="btnOpenRegisterModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors shadow-sm">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Đăng ký lịch</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+<!-- THANH TÁC VỤ CHUYỂN TAB GỌN GÀNG -->
+<div id="appTabBar" class="sticky top-0 z-30 bg-slate-50/90 backdrop-blur-md py-2 -mx-2 px-2 flex gap-2 overflow-x-auto border-b border-slate-200/80">
+    <button type="button" onclick="switchTab('schedule')" data-tab="schedule"
+            class="tab-btn whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-sky-600 text-white shadow-sm transition-colors">
+        📅 Lịch tuần
+    </button>
+    <button type="button" onclick="switchTab('inventory')" data-tab="inventory"
+            class="tab-btn whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors">
+        🧪 Hóa chất & Thiết bị
+    </button>
+    <button type="button" onclick="switchTab('members')" data-tab="members"
+            class="tab-btn whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors">
+        👥 Thành viên & Quản lý
+    </button>
+    <button type="button" onclick="switchTab('absences')" data-tab="absences"
+            class="tab-btn whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors">
+        ⏰ Vắng / Trễ & Logbook
+    </button>
+    <button type="button" onclick="switchTab('docs')" data-tab="docs"
+            class="tab-btn whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors">
+        📁 Thư mục tài liệu
+    </button>
+    <button type="button" onclick="switchTab('all')" data-tab="all"
+            class="tab-btn whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors">
+        👁️ Xem tất cả
+    </button>
+</div>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Status / Sync Indicator & Week Controls -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-2">
+                <button id="btnPrevWeek" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors" title="Tuần trước">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <div class="px-3 text-center min-w-[200px]">
+                    <div id="weekRangeDisplay" class="text-sm sm:text-base font-bold text-slate-800">Đang tải...</div>
+                    <div id="weekSubLabel" class="text-xs text-sky-600 font-medium">Tuần hiện tại</div>
+                </div>
+                <button id="btnNextWeek" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors" title="Tuần sau">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+                <button id="btnCurrentWeek" class="ml-1 px-3 py-1.5 text-xs font-medium text-sky-700 bg-sky-50 border border-sky-200 rounded-lg hover:bg-sky-100 transition-colors">
+                    Hôm nay
+                </button>
+            </div>
+
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+                <div class="relative flex-1 sm:w-64">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="searchInput" placeholder="Tìm nhanh theo tên..." class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition-all">
+                    <button id="btnClearSearch" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+                <div id="syncBadge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Đồng bộ trực tuyến</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Statistics Cards -->
+        <section data-section="schedule" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Card 1: Tổng lượt tuần -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Tổng lượt trong tuần</p>
+                    <h3 id="statWeekTotal" class="text-3xl font-bold text-slate-900 mt-1">0</h3>
+                    <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                        <span id="statUniqueUsers" class="font-semibold text-sky-600">0</span> thành viên tham gia
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 2: Số người hôm nay -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Lượt đăng ký hôm nay</p>
+                    <h3 id="statTodayTotal" class="text-3xl font-bold text-slate-900 mt-1">0</h3>
+                    <p id="statTodayDate" class="text-xs text-slate-500 mt-1">Hôm nay</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 3: Trực vệ sinh trong tuần -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Lượt trực vệ sinh</p>
+                    <h3 id="statCleaningTotal" class="text-3xl font-bold text-teal-600 mt-1">0</h3>
+                    <p class="text-xs text-slate-500 mt-1">Mục tiêu giữ lab sạch đẹp</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                    <i data-lucide="sparkles" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bar Chart Section -->
+        <section data-section="schedule" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Thống kê lượng người lên Lab (Thứ 2 - Thứ 7)</h2>
+                    <p class="text-xs text-slate-500">Phân bố theo Ca Sáng, Ca chiều và Trực vệ sinh</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs font-medium text-slate-600">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-500"></span>Ca Sáng</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-500"></span>Ca chiều</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-teal-500"></span>Vệ sinh</span>
+                </div>
+            </div>
+            <div class="relative w-full h-64 sm:h-72">
+                <canvas id="labChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Weekly Schedule Grid -->
+       <section data-section="schedule" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/60">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Lịch Đăng Ký Phòng Lab (Thứ 2 - Thứ 7)</h2>
+                    <p class="text-xs text-slate-500">Nhấn vào tên để xem ghi chú / hủy đăng ký, hoặc nhấn "+ Đăng ký" ở từng ô</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse min-w-[900px]">
+                    <thead>
+                        <tr id="scheduleHeaderRow" class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                            <th class="p-3 text-left w-36 border-r border-slate-200 sticky left-0 bg-slate-50 z-10">Ca / Hoạt động</th>
+                            <!-- Columns T2 -> T7 generated via JS -->
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleBody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Rows generated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Detailed List Table -->
+        <section data-section="schedule" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Danh Sách Chi Tiết Lượt Đăng Ký Trong Tuần</h2>
+                    <p class="text-xs text-slate-500">Hiển thị toàn bộ lượt đăng ký đã lọc theo tuần và từ khóa tìm kiếm</p>
+                </div>
+                <span id="detailCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                    0 lượt
+                </span>
+            </div>
+    </div>
+    <!-- DÁN Ô LỌC LỊCH TUẦN VÀO ĐÂY -->
+    <div class="px-5 py-2.5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center gap-2">
+        <select id="weekFilterMember" onchange="applyWeekFilter()"
+                class="px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="">Tất cả thành viên</option>
+        </select>
+        <button type="button" onclick="document.getElementById('weekFilterMember').value=''; applyWeekFilter();"
+                class="px-2.5 py-1.5 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Xóa lọc</button>
+    </div>
+    <div class="overflow-x-auto">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[680px]">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <th class="px-5 py-3">Họ tên</th>
+                            <th class="px-5 py-3">Ngày</th>
+                            <th class="px-5 py-3">Ca đăng ký</th>
+                            <th class="px-5 py-3">Ghi chú công việc</th>
+                            <th class="px-5 py-3 text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Generated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Chemicals & Equipment Section -->
+        <section data-section="inventory" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-100">
+                        <i data-lucide="test-tubes" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Hóa chất & Thiết bị Phòng Lab</h2>
+                        <p class="text-xs text-slate-500">Theo dõi tình trạng, số lượng và tự động cập nhật khi thành viên khác nhập</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1 sm:w-52">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="inventorySearchInput" placeholder="Tìm hóa chất, thiết bị..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <button id="btnOpenInventoryModal" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-teal-600 rounded-lg hover:bg-teal-700 transition-colors shadow-sm whitespace-nowrap">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Thêm mới</span>
+                    </button>
+                </div>
+            </div>
+<div class="px-4 py-2 bg-white border-b border-slate-100 flex flex-wrap items-center gap-2">
+    <input type="date" id="chemFilterDate" onchange="renderChemLogs()"
+           class="px-2.5 py-1 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500">
+    <button type="button" onclick="document.getElementById('chemFilterDate').value=''; renderChemLogs();"
+            class="px-2 py-1 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Xem mọi ngày</button>
+</div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[700px]">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <th class="px-5 py-3">Tên hóa chất / Thiết bị</th>
+                            <th class="px-5 py-3">Phân loại</th>
+                            <th class="px-5 py-3">Số lượng / Đơn vị</th>
+                            <th class="px-5 py-3">Trạng thái</th>
+                            <th class="px-5 py-3">Người cập nhật / Ghi chú</th>
+                            <th class="px-5 py-3 text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Generated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+<!-- LỊCH SỬ SỬ DỤNG HÓA CHẤT THEO NGÀY -->
+<section data-section="inventory" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col mt-4">
+    <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <h2 class="text-base font-bold text-slate-900">🧾 Lịch sử sử dụng hóa chất</h2>
+            <p class="text-xs text-slate-500">Ghi nhận và lọc lượng hóa chất đã dùng theo từng ngày</p>
+        </div>
+        <button type="button" onclick="openChemLogModal()"
+                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-600 text-white hover:bg-cyan-700 transition-colors">
+            + Ghi nhận sử dụng
+        </button>
+    </div>
+
+    <!-- Thanh lọc theo ngày -->
+    <div class="px-4 py-2 bg-white border-b border-slate-100 flex flex-wrap items-center gap-2">
+        <input type="date" id="chemFilterDate" onchange="renderChemLogs()"
+               class="px-2.5 py-1 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500">
+        <button type="button" onclick="document.getElementById('chemFilterDate').value=''; renderChemLogs();"
+                class="px-2 py-1 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Xem mọi ngày</button>
+    </div>
+
+    <!-- Bảng hiển thị -->
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[600px]">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                    <th class="px-4 py-2.5">Ngày</th>
+                    <th class="px-4 py-2.5">Tên hóa chất</th>
+                    <th class="px-4 py-2.5">Lượng đã lấy</th>
+                    <th class="px-4 py-2.5">Người dùng</th>
+                    <th class="px-4 py-2.5">Ghi chú</th>
+                    <th class="px-4 py-2.5 text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="chemLogTableBody" class="divide-y divide-slate-100 text-sm">
+                <tr>
+                    <td colspan="6" class="px-4 py-6 text-center text-slate-400 text-xs">Chưa có hóa chất nào được ghi nhận.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- MỤC: THÔNG TIN THÀNH VIÊN -->
+<section data-section="members" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center font-bold">
+                <i data-lucide="users" class="w-4 h-4"></i>
+            </div>
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Thông tin thành viên</h2>
+                <p class="text-xs text-slate-500">Danh sách thành viên phòng Lab (đồng bộ trực tuyến)</p>
+            </div>
+        </div>
+        <button type="button" onclick="openMemberModal()"
+                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors shadow-sm font-semibold">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Thêm thành viên</span>
+        </button>
+    </div>
+<div class="px-5 py-2.5 bg-white border-b border-slate-100">
+    <input type="text" id="memberSearchInput" oninput="renderMembers()" placeholder="Tìm thành viên theo tên, MSSV, lớp..."
+           class="w-full sm:w-72 px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+</div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <tr>
+                    <th class="px-4 py-3 text-center font-semibold w-14">STT</th>
+                    <th class="px-4 py-3 font-semibold">Họ và tên</th>
+                    <th class="px-4 py-3 font-semibold">Ngày sinh</th>
+                    <th class="px-4 py-3 font-semibold">MSSV</th>
+                    <th class="px-4 py-3 font-semibold">Lớp</th>
+                    <th class="px-4 py-3 font-semibold">Số điện thoại</th>
+                    <th class="px-4 py-3 text-center font-semibold w-20">Xóa</th>
+                </tr>
+            </thead>
+            <tbody id="memberTableBody" class="divide-y divide-slate-100">
+                <tr>
+                    <td colspan="7" class="px-4 py-6 text-center text-slate-400 text-sm">Đang tải danh sách thành viên...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+<!-- MỤC: QUẢN LÝ LAB & GHI CHÚ ĐI TRỄ / VẮNG MẶT -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- 1. Thông tin người Quản lý Lab -->
+    <section data-section="members" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Quản lý Lab</h2>
+                    <p class="text-xs text-slate-500">Người phụ trách & liên hệ</p>
+                </div>
+            </div>
+            <button type="button" onclick="openManagerModal()"
+        class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg font-semibold transition-colors">
+    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+    <span>Thêm</span>
+</button>
+
+        </div>
+        <div id="managerCardBody" class="p-5 flex-1 text-sm text-slate-600 space-y-2.5">
+            <p class="text-slate-400 text-center py-4">Đang tải thông tin...</p>
+        </div>
+    </section>
+
+    <!-- 2. Ghi chú đi trễ / Đăng ký nhưng không có mặt -->
+    <section data-section="absences" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
+                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Ghi chú đi trễ / Vắng mặt</h2>
+                    <p class="text-xs text-slate-500">Theo dõi các trường hợp đi trễ hoặc đăng ký nhưng không lên lab</p>
+                </div>
+            </div>
+            <button type="button" onclick="openAbsenceModal()"
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition-colors shadow-sm font-semibold">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Thêm ghi chú</span>
+            </button>
+        </div>
+<div class="px-5 py-2.5 bg-white border-b border-slate-100">
+    <input type="text" id="absenceSearchInput" oninput="renderAbsences()" placeholder="Tìm theo tên, ngày hoặc lý do..."
+           class="w-full sm:w-72 px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500">
+</div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                        <th class="px-4 py-3 font-semibold">Ngày</th>
+                        <th class="px-4 py-3 font-semibold">Họ và tên</th>
+                        <th class="px-4 py-3 font-semibold">Ca</th>
+                        <th class="px-4 py-3 font-semibold">Trạng thái</th>
+                        <th class="px-4 py-3 font-semibold">Lý do / Ghi chú</th>
+                        <th class="px-4 py-3 text-center font-semibold w-14">Xóa</th>
+                    </tr>
+                </thead>
+                <tbody id="absenceTableBody" class="divide-y divide-slate-100">
+                    <tr>
+                        <td colspan="6" class="px-4 py-6 text-center text-slate-400 text-sm">Đang tải danh sách...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- 1. CẢNH BÁO HÓA CHẤT SẮP HẾT / CẦN MUA -->
+<div id="lowStockBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl text-sm flex items-start gap-2.5 shadow-sm">
+    <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+    <div>
+        <span class="font-bold">Cảnh báo hóa chất / thiết bị:</span>
+        <span id="lowStockText"></span>
+    </div>
+</div>
+
+<!-- 2. ĐẶT LỊCH / SỔ THEO DÕI THIẾT BỊ (LOGBOOK) -->
+<section data-section="absences" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center">
+                <i data-lucide="cpu" class="w-4 h-4"></i>
+            </div>
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Đặt trước & Sổ dùng thiết bị (Logbook)</h2>
+                <p class="text-xs text-slate-500">Đánh dấu máy đang dùng / đặt lịch dùng máy tránh trùng giờ</p>
+            </div>
+        </div>
+        <button type="button" onclick="openLogbookModal()"
+                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm text-white bg-violet-600 rounded-lg hover:bg-violet-700 transition-colors shadow-sm font-semibold">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Đăng ký dùng máy</span>
+        </button>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <tr>
+                    <th class="px-4 py-3 font-semibold">Ngày</th>
+                    <th class="px-4 py-3 font-semibold">Khung giờ</th>
+                    <th class="px-4 py-3 font-semibold">Thiết bị</th>
+                    <th class="px-4 py-3 font-semibold">Người dùng</th>
+                    <th class="px-4 py-3 font-semibold">Trạng thái</th>
+                    <th class="px-4 py-3 font-semibold">Ghi chú</th>
+                    <th class="px-4 py-3 text-center font-semibold w-14">Xóa</th>
+                </tr>
+            </thead>
+            <tbody id="logbookTableBody" class="divide-y divide-slate-100">
+                <tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Chưa có lượt đăng ký thiết bị nào.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- 3. TIỆN ÍCH NHANH: COPY LỊCH ZALO & XUẤT CSV & NỘI QUY LAB -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Tiện ích Zalo & Xuất báo cáo -->
+    <section data-section="schedule" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="send" class="w-4 h-4"></i>
+            </div>
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Tiện ích báo cáo & Nhắc lịch</h2>
+                <p class="text-xs text-slate-500">Copy nhanh gửi nhóm Zalo hoặc xuất file Excel (CSV)</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="copyTomorrowSchedule()"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-colors">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span>Copy lịch ngày mai (Zalo)</span>
+            </button>
+            <button type="button" onclick="exportMembersCSV()"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Xuất CSV Thành viên</span>
+            </button>
+            <button type="button" onclick="exportAbsencesCSV()"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Xuất CSV Đi trễ/Vắng</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Nội quy phòng Lab -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-2.5">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+            </div>
+            <h2 class="text-base font-bold text-slate-900">Nội quy & An toàn phòng Lab</h2>
+        </div>
+        <ul class="text-xs sm:text-sm text-slate-600 space-y-1.5 list-disc pl-5">
+            <li>Mặc áo blouse, đeo găng tay/kính bảo hộ khi thao tác hóa chất.</li>
+            <li>Ghi chép lại tình trạng thiết bị và số lượng hóa chất sau khi sử dụng.</li>
+            <li>Rửa sạch dụng cụ, dọn dẹp bàn thí nghiệm cuối ca trực vệ sinh.</li>
+            <li>Kiểm tra tắt máy lạnh, quạt, đèn và khóa cửa cẩn thận trước khi ra về.</li>
+        </ul>
+    </section>
+</div>
+
+<!-- DATALIST GỢI Ý TÊN THÀNH VIÊN (Dùng chung cho các form) -->
+<datalist id="memberNameSuggestions"></datalist>
+<!-- KHO TÀI LIỆU / SOP -->
+<section data-section="docs" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <h2 class="text-base font-bold text-slate-900">📁 Kho Tài Liệu & SOP</h2>
+            <p class="text-xs text-slate-500">Lưu trữ quy trình, MSDS, hướng dẫn thiết bị và biểu mẫu</p>
+        </div>
+        <button type="button" onclick="openDocModal()"
+                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors">
+            + Thêm tài liệu
+        </button>
+    </div>
+
+    <!-- Thanh lọc thư mục -->
+    <div class="px-4 py-2 bg-white border-b border-slate-100 flex flex-wrap gap-1.5">
+        <button type="button" onclick="setDocFolder('')" class="doc-folder-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-blue-600 text-white">Tất cả</button>
+        <button type="button" onclick="setDocFolder('SOP / Quy trình')" class="doc-folder-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-600">SOP / Quy trình</button>
+        <button type="button" onclick="setDocFolder('MSDS / An toàn')" class="doc-folder-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-600">MSDS / An toàn</button>
+        <button type="button" onclick="setDocFolder('Hướng dẫn máy')" class="doc-folder-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-600">Hướng dẫn máy</button>
+        <button type="button" onclick="setDocFolder('Biểu mẫu / Khác')" class="doc-folder-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-600">Biểu mẫu / Khác</button>
+    </div>
+
+    <!-- Danh sách tài liệu (đã có id="docListBody") -->
+    <div id="docListBody" class="p-4 space-y-2">
+        <p class="text-center text-slate-400 text-xs py-6">Chưa có tài liệu nào trong thư mục này.</p>
+    </div>
+</section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>© Phòng Môi trường - Đất - Phân bón ( RIBE 106).</p>
+            <p>Viện nghiên cứu Công nghệ Sinh học và Môi trường - Trường Đại học Nông Lâm Tp. HCM.</p>
+<p>NTT 23SM.</p>
+        </div>
+    </footer>
+
+    <!-- Registration Modal -->
+    <div id="registerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center">
+                        <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900">Đăng ký lịch lên phòng Lab</h3>
+                </div>
+                <button id="btnCloseRegisterModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="registerForm" class="p-6 space-y-5">
+                <!-- Họ tên -->
+                <div>
+                    <label for="inputName" class="block text-sm font-semibold text-slate-700 mb-1.5">Họ và tên <span class="text-rose-500">*</span></label>
+                    <input type="text" id="inputName" list="memberNameSuggestions" required placeholder="Ví dụ: Nguyễn Minh Anh" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+                </div>
+
+               <!-- Bảng chọn ma trận Ngày x Buổi -->
+<div>
+    <div class="flex items-center justify-between mb-1.5">
+        <label class="block text-sm font-semibold text-slate-700">Chọn lịch theo từng ngày <span class="text-rose-500">*</span></label>
+        <div class="flex gap-1.5">
+            <button type="button" onclick="toggleMatrixColumn('morning')" class="text-[11px] px-2 py-0.5 rounded bg-sky-50 text-sky-600 hover:bg-sky-100 border border-sky-200 transition-colors">Chọn hết Sáng</button>
+            <button type="button" onclick="toggleMatrixColumn('afternoon')" class="text-[11px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 transition-colors">Chọn hết Chiều</button>
+            <button type="button" onclick="clearMatrixAll()" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">Bỏ chọn</button>
+        </div>
+    </div>
+    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <tr>
+                    <th class="px-3 py-2 font-semibold">Ngày</th>
+                    <th class="px-2 py-2 text-center font-semibold text-sky-700">Sáng<br><span class="text-[10px] font-normal text-slate-500">08:00 - 12:00</span></th>
+                    <th class="px-2 py-2 text-center font-semibold text-indigo-700">Chiều<br><span class="text-[10px] font-normal text-slate-500">13:00 - 17:00</span></th>
+                    <th class="px-2 py-2 text-center font-semibold text-teal-700">Vệ sinh<br><span class="text-[10px] font-normal text-slate-500">Cuối ngày</span></th>
+                </tr>
+            </thead>
+            <tbody id="dayCheckboxes" class="divide-y divide-slate-100 bg-white">
+                <!-- JavaScript sẽ tự điền các ngày trong tuần vào đây -->
+            </tbody>
+        </table>
+    </div>
+</div>
+                <!-- Ghi chú -->
+                <div>
+                    <label for="inputNote" class="block text-sm font-semibold text-slate-700 mb-1.5">Ghi chú công việc <span class="text-xs font-normal text-slate-400">(Tùy chọn)</span></label>
+                    <textarea id="inputNote" rows="2" placeholder=" Phân công khi lên lab " class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 resize-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" id="btnCancelRegister" class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">
+                        Đóng
+                    </button>
+                    <button type="submit" id="btnSubmitRegister" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 transition-colors shadow-sm">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Xác nhận đăng ký</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Detail & Delete Confirmation Modal -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Chi tiết đăng ký</h3>
+                <button id="btnCloseDetailModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="detailModalContent" class="p-5 space-y-3 text-sm">
+                <!-- Filled dynamically -->
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <button id="btnDeleteFromModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Hủy đăng ký này</span>
+                </button>
+                <button id="btnDoneDetailModal" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+<!-- MODAL THÊM THÀNH VIÊN -->
+<div id="memberModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <h3 class="text-base font-bold text-slate-900">Thêm thành viên mới</h3>
+            <button type="button" onclick="closeMemberModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form id="memberForm" class="p-6 space-y-4">
+            <div>
+                <label for="memName" class="block text-sm font-semibold text-slate-700 mb-1">Họ và tên <span class="text-rose-500">*</span></label>
+                <input type="text" id="memName" required placeholder="Ví dụ: Nguyễn Thanh Tài"
+                       class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="memDob" class="block text-sm font-semibold text-slate-700 mb-1">Ngày tháng năm sinh</label>
+                    <input type="date" id="memDob"
+                           class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div>
+                    <label for="memId" class="block text-sm font-semibold text-slate-700 mb-1">MSSV <span class="text-rose-500">*</span></label>
+                    <input type="text" id="memId" required placeholder="VD: 2313xxxx"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="memClass" class="block text-sm font-semibold text-slate-700 mb-1">Lớp</label>
+                    <input type="text" id="memClass" placeholder="VD: DH23SH"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div>
+                    <label for="memPhone" class="block text-sm font-semibold text-slate-700 mb-1">Số điện thoại</label>
+                    <input type="tel" id="memPhone" placeholder="VD: 09xx xxx xxx"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeMemberModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">Hủy</button>
+                <button type="submit" id="btnSubmitMember" class="px-5 py-2 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl transition-colors shadow-sm">Lưu thành viên</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- MODAL CẬP NHẬT QUẢN LÝ LAB -->
+<div id="managerModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <h3 class="text-base font-bold text-slate-900">Thông tin người Quản lý Lab</h3>
+            <button type="button" onclick="closeManagerModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form id="managerForm" class="p-6 space-y-4">
+            <div>
+                <label for="mgrName" class="block text-sm font-semibold text-slate-700 mb-1">Họ và tên <span class="text-rose-500">*</span></label>
+                <input type="text" id="mgrName" required placeholder="VD: ThS. Nguyễn Văn A"
+                       class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <div>
+                <label for="mgrRole" class="block text-sm font-semibold text-slate-700 mb-1">Chức vụ / Vai trò</label>
+                <input type="text" id="mgrRole" placeholder="VD: Phụ trách phòng Lab"
+                       class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="mgrPhone" class="block text-sm font-semibold text-slate-700 mb-1">Số điện thoại</label>
+                    <input type="tel" id="mgrPhone" placeholder="VD: 09xx xxx xxx"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label for="mgrEmail" class="block text-sm font-semibold text-slate-700 mb-1">Email / Zalo</label>
+                    <input type="text" id="mgrEmail" placeholder="email@..."
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+            </div>
+            <div>
+                <label for="mgrNote" class="block text-sm font-semibold text-slate-700 mb-1">Ghi chú thêm</label>
+                <textarea id="mgrNote" rows="2" placeholder="VD: Liên hệ trong giờ hành chính khi có sự cố..."
+                          class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"></textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeManagerModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">Hủy</button>
+                <button type="submit" id="btnSubmitManager" class="px-5 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition-colors shadow-sm">Lưu thông tin</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL GHI CHÚ ĐI TRỄ / VẮNG MẶT -->
+<div id="absenceModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <h3 class="text-base font-bold text-slate-900">Ghi chú đi trễ / vắng mặt</h3>
+            <button type="button" onclick="closeAbsenceModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form id="absenceForm" class="p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="absDate" class="block text-sm font-semibold text-slate-700 mb-1">Ngày <span class="text-rose-500">*</span></label>
+                    <input type="date" id="absDate" required
+                           class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500">
+                </div>
+                <div>
+                    <label for="absShift" class="block text-sm font-semibold text-slate-700 mb-1">Ca đăng ký</label>
+                    <select id="absShift" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500">
+                        <option value="Ca sáng (8h-12h)">Ca sáng (8h-12h)</option>
+                        <option value="Ca chiều (13h-17h)">Ca chiều (13h-17h)</option>
+                        <option value="Trực vệ sinh">Trực vệ sinh</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label for="absName" class="block text-sm font-semibold text-slate-700 mb-1">Họ và tên <span class="text-rose-500">*</span></label>
+                <input type="text" id="absName" required placeholder="Nhập tên thành viên..."
+                       class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500">
+            </div>
+            <div>
+                <label for="absStatus" class="block text-sm font-semibold text-slate-700 mb-1">Trạng thái</label>
+                <select id="absStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    <option value="late">Đi trễ</option>
+                    <option value="absent">Đăng ký nhưng không có mặt</option>
+                </select>
+            </div>
+            <div>
+                <label for="absNote" class="block text-sm font-semibold text-slate-700 mb-1">Lý do / Ghi chú</label>
+                <textarea id="absNote" rows="2" placeholder="VD: Trễ 20 phút, hoặc có việc đột xuất không báo trước..."
+                          class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 resize-none"></textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeAbsenceModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">Hủy</button>
+                <button type="submit" id="btnSubmitAbsence" class="px-5 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors shadow-sm">Lưu ghi chú</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- MODAL ĐĂNG KÝ DÙNG THIẾT BỊ (LOGBOOK) -->
+<div id="logbookModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <h3 class="text-base font-bold text-slate-900">Đăng ký dùng thiết bị</h3>
+            <button type="button" onclick="closeLogbookModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form id="logbookForm" class="p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Ngày dùng *</label>
+                    <input type="date" id="logDate" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Khung giờ</label>
+                    <input type="text" id="logTime" placeholder="VD: 08:30 - 11:00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Tên thiết bị *</label>
+                <input type="text" id="logDevice" required placeholder="VD: Máy UV-Vis, Tủ ấm, Bếp hồng ngoại..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Người sử dụng *</label>
+                <input type="text" id="logUser" list="memberNameSuggestions" required placeholder="Nhập hoặc chọn tên..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Trạng thái</label>
+                <select id="logStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                    <option value="booked">Đã đặt trước</option>
+                    <option value="in_use">Đang sử dụng</option>
+                    <option value="done">Đã hoàn thành</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Ghi chú</label>
+                <input type="text" id="logNote" placeholder="VD: Đo mẫu lúc 9h..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl">
+            </div>
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeLogbookModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                <button type="submit" id="btnSubmitLogbook" class="px-5 py-2 text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-xl">Lưu lịch dùng</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+    <!-- Inventory (Chemicals & Equipment) Modal -->
+    <div id="inventoryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-teal-100 text-teal-600 flex items-center justify-center">
+                        <i data-lucide="test-tubes" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900">Thêm Hóa chất / Thiết bị</h3>
+                </div>
+                <button id="btnCloseInventoryModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="inventoryForm" class="p-6 space-y-4">
+                <div>
+                    <label for="invName" class="block text-sm font-semibold text-slate-700 mb-1">Tên hóa chất / thiết bị <span class="text-rose-500">*</span></label>
+                    <input type="text" id="invName" required placeholder="Ví dụ: Ethanol 96%, Máy ly tâm mini..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="invCategory" class="block text-sm font-semibold text-slate-700 mb-1">Phân loại</label>
+                        <select id="invCategory" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                            <option value="chemical">Hóa chất</option>
+                            <option value="equipment">Thiết bị</option>
+                            <option value="consumable">Vật tư tiêu hao</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="invStatus" class="block text-sm font-semibold text-slate-700 mb-1">Trạng thái</label>
+                        <select id="invStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                            <option value="available">Sẵn có / Bình thường</option>
+                            <option value="low">Sắp hết</option>
+                            <option value="broken">Cần sửa / Hết</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="invQuantity" class="block text-sm font-semibold text-slate-700 mb-1">Số lượng <span class="text-rose-500">*</span></label>
+                        <input type="text" id="invQuantity" required placeholder="VD: 5 chai, 2 máy" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label for="invUpdater" class="block text-sm font-semibold text-slate-700 mb-1">Người nhập</label>
+                        <input type="text" id="invUpdater" placeholder="Tên của bạn" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="invNote" class="block text-sm font-semibold text-slate-700 mb-1">Ghi chú vị trí / tình trạng</label>
+                    <input type="text" id="invNote" placeholder="VD: Tủ hóa chất A2, cần mua thêm tuần sau" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="btnCancelInventory" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">
+                        Đóng
+                    </button>
+                    <button type="submit" id="btnSubmitInventory" class="inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold text-white bg-teal-600 rounded-xl hover:bg-teal-700 transition-colors shadow-sm">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Lưu vào danh sách</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Application Script with Firebase Firestore -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, deleteDoc, onSnapshot,setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // CONFIGURATION & CONSTANTS
+        // ==========================================
+        const SHIFTS = [
+            { id: 'morning', label: 'Ca Sáng', time: '08:00 - 12:00', badgeClass: 'bg-sky-100 text-sky-800 border-sky-200', dotClass: 'bg-sky-500', barColor: '#0ea5e9' },
+            { id: 'afternoon', label: 'Ca chiều', time: '12:00 - 17:00', badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200', dotClass: 'bg-indigo-500', barColor: '#6366f1' },
+            { id: 'cleaning', label: 'Trực vệ sinh', time: 'Cuối ngày', badgeClass: 'bg-teal-100 text-teal-800 border-teal-200', dotClass: 'bg-teal-500', barColor: '#14b8a6' }
+        ];
+        const DAY_NAMES = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+
+        // Application State
+        let currentWeekOffset = 0; // 0 = current week, -1 = last week, +1 = next week
+        let allRegistrations = [];
+        let allInventory = [];
+        let searchQuery = '';
+        let inventorySearchQuery = '';
+        let selectedRecordForModal = null;
+        let chartInstance = null;
+        let db = null;
+        let auth = null;
+        let user = null;
+        let isCloudActive = false;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'labtrack-vn-default';
+        const LOCAL_STORAGE_KEY_REG = 'labtrack_vn_registrations_v1';
+        const LOCAL_STORAGE_KEY_INV = 'labtrack_vn_inventory_v1';
+        let syncChannel = null;
+
+        // ==========================================
+        // DATE HELPERS
+        // ==========================================
+        function getMonday(date) {
+            const d = new Date(date);
+            d.setHours(0, 0, 0, 0);
+            const day = d.getDay();
+            const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+            d.setDate(diff);
+            return d;
+        }
+
+        function formatDateISO(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDateVN(dateStr) {
+            const [y, m, d] = dateStr.split('-');
+            return `${d}/${m}`;
+        }
+
+        function formatDateFullVN(dateStr) {
+            const [y, m, d] = dateStr.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function getWeekDates(offset = 0) {
+            const today = new Date();
+            const monday = getMonday(today);
+            monday.setDate(monday.getDate() + offset * 7);
+            const days = [];
+            for (let i = 0; i < 6; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                days.push({
+                    iso: formatDateISO(d),
+                    dayName: DAY_NAMES[i],
+                    shortDate: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`,
+                    dateObj: d
+                });
+            }
+            return days;
+        }
+
+        function getDayLabelFromISO(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            const jsDay = dt.getDay();
+            if (jsDay === 0) return 'Chủ nhật';
+            return DAY_NAMES[jsDay - 1];
+        }
+
+        // ==========================================
+        // TOAST NOTIFICATIONS
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : type === 'info'
+                    ? 'bg-slate-800 text-white'
+                    : 'bg-emerald-600 text-white';
+
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in ${colors}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // ==========================================
+        // SAMPLE SEED DATA (If empty)
+        // ==========================================
+        function getSampleRecords() {
+            const weekDates = getWeekDates(0);
+            return [
+                { name: 'Nguyễn Minh Anh', date: weekDates[0].iso, shift: 'morning', note: 'Chuẩn bị dung dịch đệm PBS' },
+                { name: 'Trần Hoàng Nam', date: weekDates[0].iso, shift: 'afternoon', note: 'Đo quang phổ UV-Vis' },
+                { name: 'Lê Thảo Vy', date: weekDates[0].iso, shift: 'cleaning', note: 'Vệ sinh bàn thí nghiệm số 1' },
+                { name: 'Phạm Quốc Bảo', date: weekDates[1].iso, shift: 'morning', note: 'Chạy mẫu PCR lô 1' },
+                { name: 'Nguyễn Minh Anh', date: weekDates[1].iso, shift: 'morning', note: 'Kiểm tra tủ cấy vi sinh' },
+                { name: 'Võ Thị Ngọc Hân', date: weekDates[2].iso, shift: 'afternoon', note: 'Phân tích số liệu trên máy chủ' },
+                { name: 'Đặng Gia Huy', date: weekDates[2].iso, shift: 'cleaning', note: 'Đổ rác y tế & lau sàn' },
+                { name: 'Lê Thảo Vy', date: weekDates[3].iso, shift: 'morning', note: 'Hiệu chuẩn cân điện tử' },
+                { name: 'Trần Hoàng Nam', date: weekDates[4].iso, shift: 'afternoon', note: 'Tách chiết DNA' },
+                { name: 'Phạm Quốc Bảo', date: weekDates[4].iso, shift: 'cleaning', note: 'Kiểm tra khóa nước & tủ lạnh' },
+                { name: 'Võ Thị Ngọc Hân', date: weekDates[5].iso, shift: 'morning', note: 'Tổng hợp báo cáo tuần' }
+            ];
+        }
+
+        function getSampleInventory() {
+            return [
+                { name: 'Ethanol tuyệt đối 99.5%', category: 'chemical', quantity: '4 chai (1L)', status: 'available', updater: 'Nguyễn Minh Anh', note: 'Tủ hóa chất A1' },
+                { name: 'Dung dịch đệm PBS 10X', category: 'chemical', quantity: '1 chai (500mL)', status: 'low', updater: 'Lê Thảo Vy', note: 'Cần pha bổ sung tuần này' },
+                { name: 'Máy ly tâm lạnh Eppendorf', category: 'equipment', quantity: '2 máy', status: 'available', updater: 'Trần Hoàng Nam', note: 'Bàn thiết bị số 2' },
+                { name: 'Cân phân tích 4 số lẻ', category: 'equipment', quantity: '1 máy', status: 'available', updater: 'Lê Thảo Vy', note: 'Đã hiệu chuẩn' },
+                { name: 'Đầu côn Micropipette 1000µL', category: 'consumable', quantity: '2 hộp', status: 'low', updater: 'Phạm Quốc Bảo', note: 'Sắp hết, cần đặt thêm' }
+            ];
+        }
+
+        // ==========================================
+        // FIREBASE INITIALIZATION & REALTIME SYNC
+        // ==========================================
+        async function initBackend() {
+            const syncBadge = document.getElementById('syncBadge');
+            try {
+                const firebaseConfig = {
+  apiKey: "AIzaSyDsGyHusdlp9Zv3e2qcE0acz-yqUALjqKM",
+  authDomain: "ribe-106.firebaseapp.com",
+  projectId: "ribe-106",
+  storageBucket: "ribe-106.firebasestorage.app",
+  messagingSenderId: "489853497897",
+  appId: "1:489853497897:web:b02ce0c593ffd520466238",
+  measurementId: "G-T3RLS1BLXK"
+};
+
+const app = initializeApp(firebaseConfig);
+db = getFirestore(app);
+auth = getAuth(app);
+user = null;
+try {
+  const cred = await signInAnonymously(auth);
+  user = cred.user;
+} catch (e) {
+  console.warn("Anonymous auth skipped:", e);
+}
+                    isCloudActive = true;
+
+                    // 1. Realtime Listener: Lab Registrations
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'lab_registrations');
+                    onSnapshot(colRef, async (snapshot) => { 
+                        allRegistrations = snapshot.docs.map(d => ({
+                            id: d.id,
+                            ...d.data()
+                        }));
+                        renderAll();
+                    }, (err) => {
+                        console.error('Firestore snapshot error:', err);
+                        showToast('Không thể đồng bộ dữ liệu lịch trực tuyến.', 'error');
+                    });
+
+                    // 2. Realtime Listener: Chemicals & Equipment
+                    const invColRef = collection(db, 'artifacts', appId, 'public', 'data', 'lab_inventory');
+                    onSnapshot(invColRef, async (snapshot) => {
+                        allInventory = snapshot.docs.map(d => ({
+                            id: d.id,
+                            ...d.data()
+                        })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                        renderInventory();
+                    }, (err) => {
+                        console.error('Firestore inventory snapshot error:', err);
+                    });
+        // 3. Realtime Listener: Lab Members
+        const memColRef = collection(db, 'artifacts', appId, 'public', 'data', 'lab_members');
+        onSnapshot(memColRef, (snapshot) => {
+            allMembers = snapshot.docs.map(d => ({
+                id: d.id,
+                ...d.data()
+            })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            renderMembers();
+        });
+         // 4. Realtime Listener: Lab Managers (nhiều người)
+        const mgrColRef = collection(db, 'artifacts', appId, 'public', 'data', 'lab_managers');
+        onSnapshot(mgrColRef, (snapshot) => {
+            allManagers = snapshot.docs.map(d => ({
+                id: d.id,
+                ...d.data()
+            })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            renderManager();
+        });
+
+
+        // 5. Realtime Listener: Late / Absence Notes
+        const absColRef = collection(db, 'artifacts', appId, 'public', 'data', 'lab_absences');
+        onSnapshot(absColRef, (snapshot) => {
+            allAbsences = snapshot.docs.map(d => ({
+                id: d.id,
+                ...d.data()
+            })).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+            renderAbsences();
+        });
+        // 6. Realtime Listener: Equipment Logbook
+        const logColRef = collection(db, 'artifacts', appId, 'public', 'data', 'lab_logbook');
+        onSnapshot(logColRef, (snapshot) => {
+            allLogbook = snapshot.docs.map(d => ({
+                id: d.id,
+                ...d.data()
+            })).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+            renderLogbook();
+        });
+
+                    syncBadge.classList.remove('hidden');
+                    syncBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Đồng bộ trực tuyến</span>`;
+                    return;
+            } catch (e) {
+                console.warn('Chuyển sang chế độ dữ liệu bộ nhớ tạm:', e);
+            }
+
+            // Fallback localStorage + BroadcastChannel mode (tự đồng bộ giữa các tab trên cùng trình duyệt)
+            isCloudActive = false;
+            loadLocalData();
+
+            if ('BroadcastChannel' in window) {
+                syncChannel = new BroadcastChannel('labtrack_vn_sync');
+                syncChannel.onmessage = () => {
+                    loadLocalData();
+                    renderAll();
+                };
+            }
+            window.addEventListener('storage', (e) => {
+                if (e.key === LOCAL_STORAGE_KEY_REG || e.key === LOCAL_STORAGE_KEY_INV) {
+                    loadLocalData();
+                    renderAll();
+                }
+            });
+       
+            syncBadge.classList.remove('hidden');
+            syncBadge.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap';
+            syncBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Đồng bộ cục bộ (Local)</span>`;
+            renderAll();
+        }
+
+        function loadLocalData() {
+            try {
+                const savedReg = localStorage.getItem(LOCAL_STORAGE_KEY_REG);
+                if (savedReg) {
+                    allRegistrations = JSON.parse(savedReg);
+                } else {
+                    allRegistrations = getSampleRecords().map((r, idx) => ({
+                        id: 'local-' + idx + '-' + Date.now(),
+                        ...r,
+                        createdAt: Date.now() - idx * 1000
+                    }));
+                    localStorage.setItem(LOCAL_STORAGE_KEY_REG, JSON.stringify(allRegistrations));
+                }
+
+                const savedInv = localStorage.getItem(LOCAL_STORAGE_KEY_INV);
+                if (savedInv) {
+                    allInventory = JSON.parse(savedInv);
+                } else {
+                    allInventory = getSampleInventory().map((item, idx) => ({
+                        id: 'inv-local-' + idx + '-' + Date.now(),
+                        ...item,
+                        updatedAt: Date.now() - idx * 1000
+                    }));
+                    localStorage.setItem(LOCAL_STORAGE_KEY_INV, JSON.stringify(allInventory));
+                }
+            } catch (e) {
+                console.warn('localStorage error:', e);
+            }
+        }
+
+        function saveAndBroadcastLocal() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY_REG, JSON.stringify(allRegistrations));
+                localStorage.setItem(LOCAL_STORAGE_KEY_INV, JSON.stringify(allInventory));
+                if (syncChannel) syncChannel.postMessage('updated');
+            } catch (e) {
+                console.warn('localStorage save error:', e);
+            }
+        }
+
+        // ==========================================
+        // DATA MUTATIONS
+        // ==========================================
+        async function addRegistrations(entries) {
+            if (isCloudActive && db) {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'lab_registrations');
+                for (const entry of entries) {
+                    await addDoc(colRef, {
+                        ...entry,
+                        createdAt: Date.now()
+                    });
+                }
+            } else {
+                entries.forEach(entry => {
+                    allRegistrations.push({
+                        id: 'local-' + Math.random().toString(36).slice(2, 9),
+                        ...entry,
+                        createdAt: Date.now()
+                    });
+                });
+                saveAndBroadcastLocal();
+                renderAll();
+            }
+        }
+
+        async function removeRegistration(id) {
+            if (isCloudActive && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'lab_registrations', id);
+                await deleteDoc(docRef);
+            } else {
+                allRegistrations = allRegistrations.filter(r => r.id !== id);
+                saveAndBroadcastLocal();
+                renderAll();
+            }
+        }
+
+        async function addInventoryItem(item) {
+            if (isCloudActive && db) {
+                const invColRef = collection(db, 'artifacts', appId, 'public', 'data', 'lab_inventory');
+                await addDoc(invColRef, {
+                    ...item,
+                    updatedAt: Date.now()
+                });
+            } else {
+                allInventory.unshift({
+                    id: 'inv-' + Math.random().toString(36).slice(2, 9),
+                    ...item,
+                    updatedAt: Date.now()
+                });
+                saveAndBroadcastLocal();
+                renderInventory();
+            }
+        }
+
+        async function removeInventoryItem(id) {
+            if (isCloudActive && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'lab_inventory', id);
+                await deleteDoc(docRef);
+            } else {
+                allInventory = allInventory.filter(item => item.id !== id);
+                saveAndBroadcastLocal();
+                renderInventory();
+            }
+        }
+
+        // ==========================================
+        // RENDERING
+        // ==========================================
+        function getFilteredWeekRecords() {
+            const weekDates = getWeekDates(currentWeekOffset);
+            const dateSet = new Set(weekDates.map(d => d.iso));
+            const q = searchQuery.trim().toLowerCase();
+
+            return allRegistrations
+                .filter(r => dateSet.has(r.date))
+                .filter(r => !q || (r.name || '').toLowerCase().includes(q) || (r.note || '').toLowerCase().includes(q))
+                .sort((a, b) => a.date.localeCompare(b.date) || a.shift.localeCompare(b.shift));
+        }
+
+        function renderAll() {
+            const weekDates = getWeekDates(currentWeekOffset);
+            const weekRecords = getFilteredWeekRecords();
+            const allWeekRecordsUnfiltered = allRegistrations.filter(r => weekDates.some(d => d.iso === r.date));
+
+            renderWeekHeader(weekDates);
+            renderStats(allWeekRecordsUnfiltered);
+            renderChart(weekDates, weekRecords);
+            renderScheduleGrid(weekDates, weekRecords);
+            renderDetailTable(weekRecords);
+            renderInventory();
+            lucide.createIcons();
+        }
+
+        function renderInventory() {
+            const tbody = document.getElementById('inventoryTableBody');
+            if (!tbody) return;
+
+            const q = inventorySearchQuery.trim().toLowerCase();
+            const filtered = allInventory.filter(item =>
+                !q ||
+                (item.name || '').toLowerCase().includes(q) ||
+                (item.note || '').toLowerCase().includes(q) ||
+                (item.updater || '').toLowerCase().includes(q)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-5 py-8 text-center text-sm text-slate-400">
+                            Chưa có hóa chất hoặc thiết bị nào phù hợp. Nhấn <strong>+ Thêm mới</strong> để cập nhật.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            const catMap = {
+                chemical: { label: 'Hóa chất', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+                equipment: { label: 'Thiết bị', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+                consumable: { label: 'Vật tư', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+            };
+            const statusMap = {
+                available: { label: 'Sẵn có', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                low: { label: 'Sắp hết', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+                broken: { label: 'Hết / Cần sửa', cls: 'bg-rose-50 text-rose-700 border-rose-200' }
+            };
+
+            tbody.innerHTML = filtered.map(item => {
+                const cat = catMap[item.category] || catMap.chemical;
+                const st = statusMap[item.status] || statusMap.available;
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="px-5 py-3 font-semibold text-slate-900">${escapeHtml(item.name)}</td>
+                        <td class="px-5 py-3">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${cat.cls}">${cat.label}</span>
+                        </td>
+                        <td class="px-5 py-3 font-medium text-slate-700">${escapeHtml(item.quantity)}</td>
+                        <td class="px-5 py-3">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${st.cls}">${st.label}</span>
+                        </td>
+                        <td class="px-5 py-3 text-xs text-slate-600">
+                            ${item.updater ? `<div class="font-semibold text-slate-700">${escapeHtml(item.updater)}</div>` : ''}
+                            ${item.note ? `<div class="text-slate-500">${escapeHtml(item.note)}</div>` : '<span class="text-slate-300 italic">—</span>'}
+                        </td>
+                        <td class="px-5 py-3 text-right">
+                            <button type="button" data-inv-id="${item.id}" class="btn-inv-delete inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Xóa</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbody.querySelectorAll('.btn-inv-delete').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-inv-id');
+                    try {
+                        await removeInventoryItem(id);
+                        showToast('Đã xóa mục khỏi danh sách hóa chất/thiết bị.');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Không thể xóa mục này.', 'error');
+                    }
+                });
+            });
+
+            lucide.createIcons();
+        }
+
+        function renderWeekHeader(weekDates) {
+            const start = weekDates[0].shortDate;
+            const end = weekDates[5].shortDate;
+            const year = weekDates[5].dateObj.getFullYear();
+            document.getElementById('weekRangeDisplay').textContent = `${start} - ${end}/${year}`;
+
+            const sub = document.getElementById('weekSubLabel');
+            if (currentWeekOffset === 0) sub.textContent = 'Tuần hiện tại';
+            else if (currentWeekOffset === -1) sub.textContent = 'Tuần trước';
+            else if (currentWeekOffset === 1) sub.textContent = 'Tuần sau';
+            else sub.textContent = currentWeekOffset < 0 ? `Cách đây ${Math.abs(currentWeekOffset)} tuần` : `Sau ${currentWeekOffset} tuần`;
+        }
+
+        function renderStats(weekRecords) {
+            const todayISO = formatDateISO(new Date());
+            const todayCount = allRegistrations.filter(r => r.date === todayISO).length;
+            const cleaningCount = weekRecords.filter(r => r.shift === 'cleaning').length;
+            const uniqueUsers = new Set(weekRecords.map(r => (r.name || '').trim().toLowerCase())).size;
+
+            document.getElementById('statWeekTotal').textContent = weekRecords.length;
+            document.getElementById('statUniqueUsers').textContent = uniqueUsers;
+            document.getElementById('statTodayTotal').textContent = todayCount;
+            document.getElementById('statTodayDate').textContent = `Ngày ${formatDateFullVN(todayISO)}`;
+            document.getElementById('statCleaningTotal').textContent = cleaningCount;
+        }
+
+        function renderChart(weekDates, weekRecords) {
+            const ctx = document.getElementById('labChart').getContext('2d');
+            const labels = weekDates.map(d => `${d.dayName} (${d.shortDate})`);
+
+            const morningData = weekDates.map(d => weekRecords.filter(r => r.date === d.iso && r.shift === 'morning').length);
+            const afternoonData = weekDates.map(d => weekRecords.filter(r => r.date === d.iso && r.shift === 'afternoon').length);
+            const cleaningData = weekDates.map(d => weekRecords.filter(r => r.date === d.iso && r.shift === 'cleaning').length);
+
+            if (chartInstance) {
+                chartInstance.data.labels = labels;
+                chartInstance.data.datasets[0].data = morningData;
+                chartInstance.data.datasets[1].data = afternoonData;
+                chartInstance.data.datasets[2].data = cleaningData;
+                chartInstance.update();
+                return;
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Ca Sáng',
+                            data: morningData,
+                            backgroundColor: '#0ea5e9',
+                            borderRadius: 6,
+                            maxBarThickness: 28
+                        },
+                        {
+                            label: 'Ca chiều',
+                            data: afternoonData,
+                            backgroundColor: '#6366f1',
+                            borderRadius: 6,
+                            maxBarThickness: 28
+                        },
+                        {
+                            label: 'Trực vệ sinh',
+                            data: cleaningData,
+                            backgroundColor: '#14b8a6',
+                            borderRadius: 6,
+                            maxBarThickness: 28
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            titleFont: { family: 'Inter', size: 13 },
+                            bodyFont: { family: 'Inter', size: 12 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter', size: 12 }, color: '#475569' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                font: { family: 'Inter', size: 12 },
+                                color: '#64748b'
+                            },
+                            grid: { color: '#f1f5f9' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderScheduleGrid(weekDates, weekRecords) {
+            const todayISO = formatDateISO(new Date());
+            const headerRow = document.getElementById('scheduleHeaderRow');
+            const body = document.getElementById('scheduleBody');
+
+            // Render Header columns
+            headerRow.innerHTML = `<th class="p-3 text-left w-36 border-r border-slate-200 sticky left-0 bg-slate-50 z-10">Ca / Hoạt động</th>`;
+            weekDates.forEach(d => {
+                const isToday = d.iso === todayISO;
+                const th = document.createElement('th');
+                th.className = `p-3 text-center border-r border-slate-200 last:border-r-0 ${isToday ? 'bg-sky-50/80 text-sky-700' : ''}`;
+                th.innerHTML = `
+                    <div class="font-bold text-xs sm:text-sm">${d.dayName}</div>
+                    <div class="text-[11px] font-medium ${isToday ? 'text-sky-600' : 'text-slate-400'}">${d.shortDate} ${isToday ? '• Hôm nay' : ''}</div>
+                `;
+                headerRow.appendChild(th);
+            });
+
+            // Render Shift Rows
+            body.innerHTML = '';
+            SHIFTS.forEach(shift => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/40 transition-colors';
+
+                // Shift label column
+                const tdLabel = document.createElement('td');
+                tdLabel.className = 'p-3.5 border-r border-slate-200 sticky left-0 bg-white z-10 align-top';
+                tdLabel.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full ${shift.dotClass}"></span>
+                        <span class="font-bold text-slate-800 text-sm">${shift.label}</span>
+                    </div>
+                    <div class="text-xs text-slate-500 mt-1 pl-4.5">${shift.time}</div>
+                `;
+                tr.appendChild(tdLabel);
+
+                // Day cells
+                weekDates.forEach(d => {
+                    const isToday = d.iso === todayISO;
+                    const cellRecords = weekRecords.filter(r => r.date === d.iso && r.shift === shift.id);
+                    const td = document.createElement('td');
+                    td.className = `p-2.5 border-r border-slate-200 last:border-r-0 align-top min-w-[140px] ${isToday ? 'bg-sky-50/30' : ''}`;
+
+                    const countBadge = cellRecords.length > 0
+                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${shift.badgeClass} border">${cellRecords.length} người</span>`
+                        : `<span class="text-[11px] text-slate-300">Trống</span>`;
+
+                    const pillsHtml = cellRecords.map(rec => `
+                        <button type="button" data-id="${rec.id}" class="record-pill w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-white border border-slate-200 hover:border-sky-300 hover:shadow-sm transition-all group">
+                            <div class="text-xs font-semibold text-slate-800 group-hover:text-sky-700 truncate">${escapeHtml(rec.name)}</div>
+                            ${rec.note ? `<div class="text-[10px] text-slate-500 truncate mt-0.5">${escapeHtml(rec.note)}</div>` : ''}
+                        </button>
+                    `).join('');
+
+                    td.innerHTML = `
+                        <div class="flex flex-col h-full justify-between gap-2 min-h-[100px]">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between mb-1">
+                                    ${countBadge}
+                                </div>
+                                ${pillsHtml}
+                            </div>
+                            <button type="button" data-date="${d.iso}" data-shift="${shift.id}" class="quick-add-btn w-full py-1.5 text-[11px] font-semibold text-slate-500 hover:text-sky-700 hover:bg-sky-50 border border-dashed border-slate-300 hover:border-sky-300 rounded-lg transition-colors flex items-center justify-center gap-1">
+                                <i data-lucide="plus" class="w-3 h-3"></i>
+                                <span>Đăng ký</span>
+                            </button>
+                        </div>
+                    `;
+                    tr.appendChild(td);
+                });
+
+                body.appendChild(tr);
+            });
+
+            // Bind pill click -> detail modal
+            body.querySelectorAll('.record-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    const rec = allRegistrations.find(r => r.id === id);
+                    if (rec) openDetailModal(rec);
+                });
+            });
+
+            // Bind quick add -> register modal pre-filled
+            body.querySelectorAll('.quick-add-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const date = btn.getAttribute('data-date');
+                    const shift = btn.getAttribute('data-shift');
+                    openRegisterModal(date, shift);
+                });
+            });
+        }
+
+        function renderDetailTable(weekRecords) {
+            const tbody = document.getElementById('detailTableBody');
+            const badge = document.getElementById('detailCountBadge');
+            badge.textContent = `${weekRecords.length} lượt`;
+
+            if (weekRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-5 py-8 text-center text-sm text-slate-400">
+                            Không có lượt đăng ký nào phù hợp với bộ lọc hiện tại.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = weekRecords.map(rec => {
+                const shiftObj = SHIFTS.find(s => s.id === rec.shift) || SHIFTS[0];
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="px-5 py-3 font-semibold text-slate-900">${escapeHtml(rec.name)}</td>
+                        <td class="px-5 py-3 text-slate-600">
+                            <span class="font-medium text-slate-800">${getDayLabelFromISO(rec.date)}</span>
+                            <span class="text-xs text-slate-400 ml-1">${formatDateFullVN(rec.date)}</span>
+                        </td>
+                        <td class="px-5 py-3">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${shiftObj.badgeClass}">
+                                ${shiftObj.label}
+                            </span>
+                        </td>
+                        <td class="px-5 py-3 text-slate-600 text-xs sm:text-sm">${rec.note ? escapeHtml(rec.note) : '<span class="text-slate-300 italic">Không có ghi chú</span>'}</td>
+                        <td class="px-5 py-3 text-right">
+                            <button type="button" data-id="${rec.id}" class="btn-row-delete inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Hủy</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbody.querySelectorAll('.btn-row-delete').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    const rec = allRegistrations.find(r => r.id === id);
+                    if (rec) openDetailModal(rec);
+                });
+            });
+        }
+
+        // ==========================================
+        // MODALS
+        // ==========================================
+        function openRegisterModal(preselectDate = null, preselectShift = null) {
+            const modal = document.getElementById('registerModal');
+            const dayContainer = document.getElementById('dayCheckboxes');
+            const weekDates = getWeekDates(currentWeekOffset);
+
+            // Populate day checkboxes for currently viewed week
+                // Vẽ bảng ma trận Ngày x Buổi cho tuần đang xem
+    dayContainer.innerHTML = weekDates.map(d => {
+        const isTargetDate = preselectDate ? d.iso === preselectDate : false;
+        const checkMorning = isTargetDate && preselectShift === 'morning' ? 'checked' : '';
+        const checkAfternoon = isTargetDate && preselectShift === 'afternoon' ? 'checked' : '';
+        const checkCleaning = isTargetDate && preselectShift === 'cleaning' ? 'checked' : '';
+
+        return `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="px-3 py-2.5 font-medium text-slate-700">
+                ${d.dayName} <span class="text-xs text-slate-400 font-normal">(${d.shortDate})</span>
+            </td>
+            <td class="px-2 py-2.5 text-center">
+                <input type="checkbox" name="matrixShifts" data-date="${d.iso}" value="morning" ${checkMorning}
+                       class="w-4 h-4 accent-sky-500 rounded cursor-pointer">
+            </td>
+            <td class="px-2 py-2.5 text-center">
+                <input type="checkbox" name="matrixShifts" data-date="${d.iso}" value="afternoon" ${checkAfternoon}
+                       class="w-4 h-4 accent-indigo-500 rounded cursor-pointer">
+            </td>
+            <td class="px-2 py-2.5 text-center">
+                <input type="checkbox" name="matrixShifts" data-date="${d.iso}" value="cleaning" ${checkCleaning}
+                       class="w-4 h-4 accent-teal-500 rounded cursor-pointer">
+            </td>
+        </tr>`;
+    }).join('');
+window.toggleMatrixColumn = function(shiftValue) {
+    const boxes = document.querySelectorAll(`input[name="matrixShifts"][value="${shiftValue}"]`);
+    const allChecked = Array.from(boxes).every(b => b.checked);
+    boxes.forEach(b => b.checked = !allChecked);
+};
+
+window.clearMatrixAll = function() {
+    document.querySelectorAll('input[name="matrixShifts"]').forEach(b => b.checked = false);
+};
+            // Reset/preselect shift checkboxes
+            document.querySelectorAll('input[name="shifts"]').forEach(cb => {
+                cb.checked = preselectShift ? cb.value === preselectShift : false;
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('inputName').focus();
+            lucide.createIcons();
+        }
+
+        function closeRegisterModal() {
+            const modal = document.getElementById('registerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openDetailModal(rec) {
+            selectedRecordForModal = rec;
+            const shiftObj = SHIFTS.find(s => s.id === rec.shift) || SHIFTS[0];
+            const content = document.getElementById('detailModalContent');
+            content.innerHTML = `
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div>
+                        <div class="text-xs text-slate-400">Họ và tên</div>
+                        <div class="text-base font-bold text-slate-900">${escapeHtml(rec.name)}</div>
+                    </div>
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${shiftObj.badgeClass}">
+                        ${shiftObj.label}
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="text-xs text-slate-400">Ngày đăng ký</div>
+                        <div class="font-semibold text-slate-800">${getDayLabelFromISO(rec.date)}, ${formatDateFullVN(rec.date)}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Khung giờ</div>
+                        <div class="font-semibold text-slate-800">${shiftObj.time}</div>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400 mb-1">Ghi chú công việc</div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs">
+                        ${rec.note ? escapeHtml(rec.note) : '<span class="italic text-slate-400">Không có ghi chú</span>'}
+                    </div>
+                </div>
+            `;
+            const modal = document.getElementById('detailModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDetailModal() {
+            selectedRecordForModal = null;
+            const modal = document.getElementById('detailModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // CSV EXPORT (UTF-8 BOM for Vietnamese Excel)
+        // ==========================================
+        function exportCSV() {
+            const weekRecords = getFilteredWeekRecords();
+            if (weekRecords.length === 0) {
+                showToast('Không có dữ liệu trong tuần này để xuất CSV.', 'info');
+                return;
+            }
+
+            const headers = ['Họ và tên', 'Thứ', 'Ngày', 'Ca đăng ký', 'Khung giờ', 'Ghi chú'];
+            const rows = weekRecords.map(r => {
+                const shiftObj = SHIFTS.find(s => s.id === r.shift) || SHIFTS[0];
+                return [
+                    r.name || '',
+                    getDayLabelFromISO(r.date),
+                    formatDateFullVN(r.date),
+                    shiftObj.label,
+                    shiftObj.time,
+                    (r.note || '').replace(/\r?\n/g, ' ')
+                ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const weekDates = getWeekDates(currentWeekOffset);
+            a.href = url;
+            a.download = `Lich_Lab_${weekDates[0].iso}_den_${weekDates[5].iso}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất file CSV (hỗ trợ tiếng Việt UTF-8)!');
+        }
+
+        // ==========================================
+        // EVENT LISTENERS
+        // ==========================================
+        document.getElementById('btnPrevWeek').addEventListener('click', () => {
+            currentWeekOffset -= 1;
+            renderAll();
+        });
+        document.getElementById('btnNextWeek').addEventListener('click', () => {
+            currentWeekOffset += 1;
+            renderAll();
+        });
+        document.getElementById('btnCurrentWeek').addEventListener('click', () => {
+            currentWeekOffset = 0;
+            renderAll();
+        });
+
+        const searchInput = document.getElementById('searchInput');
+        const btnClearSearch = document.getElementById('btnClearSearch');
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            btnClearSearch.classList.toggle('hidden', !searchQuery);
+            renderAll();
+        });
+        btnClearSearch.addEventListener('click', () => {
+            searchQuery = '';
+            searchInput.value = '';
+            btnClearSearch.classList.add('hidden');
+            renderAll();
+        });
+
+        document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
+        document.getElementById('btnOpenRegisterModal').addEventListener('click', () => openRegisterModal());
+        document.getElementById('btnCloseRegisterModal').addEventListener('click', closeRegisterModal);
+        document.getElementById('btnCancelRegister').addEventListener('click', closeRegisterModal);
+
+        document.getElementById('btnCloseDetailModal').addEventListener('click', closeDetailModal);
+        document.getElementById('btnDoneDetailModal').addEventListener('click', closeDetailModal);
+        document.getElementById('btnDeleteFromModal').addEventListener('click', async () => {
+            if (!selectedRecordForModal) return;
+            try {
+                await removeRegistration(selectedRecordForModal.id);
+                showToast(`Đã hủy đăng ký của ${selectedRecordForModal.name}.`);
+                closeDetailModal();
+            } catch (e) {
+                console.error(e);
+                showToast('Có lỗi khi hủy đăng ký.', 'error');
+            }
+        });
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('inputName').value.trim();
+    const note = document.getElementById('inputNote').value.trim();
+    const checkedBoxes = Array.from(document.querySelectorAll('input[name="matrixShifts"]:checked'));
+
+    if (!name) {
+        showToast('Vui lòng nhập họ và tên.', 'error');
+        return;
+    }
+    if (checkedBoxes.length === 0) {
+        showToast('Vui lòng tick chọn ít nhất 1 buổi trong bảng.', 'error');
+        return;
+    }
+
+    const entries = checkedBoxes.map(el => ({
+        name,
+        date: el.dataset.date,
+        shift: el.value,
+        note
+    }));
+
+    const submitBtn = document.getElementById('btnSubmitRegister');
+    submitBtn.disabled = true;
+    try {
+        await addRegistrations(entries);
+        showToast(`Đăng ký thành công ${entries.length} lượt cho ${name}!`);
+        document.getElementById('inputNote').value = '';
+        clearMatrixAll();
+        closeRegisterModal();
+    } catch (err) {
+        console.error(err);
+        showToast('Không thể lưu đăng ký. Vui lòng thử lại.', 'error');
+    } finally {
+        submitBtn.disabled = false;
+    }
+});
+
+        // Close modals on backdrop click
+        document.getElementById('registerModal').addEventListener('click', (e) => {
+            if (e.target.id === 'registerModal') closeRegisterModal();
+        });
+        document.getElementById('detailModal').addEventListener('click', (e) => {
+            if (e.target.id === 'detailModal') closeDetailModal();
+        });
+
+        // Inventory Modal & Events
+        const invModal = document.getElementById('inventoryModal');
+        const closeInvModal = () => {
+            invModal.classList.add('hidden');
+            invModal.classList.remove('flex');
+        };
+        document.getElementById('btnOpenInventoryModal').addEventListener('click', () => {
+            invModal.classList.remove('hidden');
+            invModal.classList.add('flex');
+            document.getElementById('invName').focus();
+            lucide.createIcons();
+        });
+        document.getElementById('btnCloseInventoryModal').addEventListener('click', closeInvModal);
+        document.getElementById('btnCancelInventory').addEventListener('click', closeInvModal);
+        invModal.addEventListener('click', (e) => {
+            if (e.target.id === 'inventoryModal') closeInvModal();
+        });
+
+        document.getElementById('inventorySearchInput').addEventListener('input', (e) => {
+            inventorySearchQuery = e.target.value;
+            renderInventory();
+        });
+
+        document.getElementById('inventoryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('invName').value.trim();
+            const category = document.getElementById('invCategory').value;
+            const status = document.getElementById('invStatus').value;
+            const quantity = document.getElementById('invQuantity').value.trim();
+            const updater = document.getElementById('invUpdater').value.trim();
+            const note = document.getElementById('invNote').value.trim();
+
+            if (!name || !quantity) {
+                showToast('Vui lòng nhập tên và số lượng.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnSubmitInventory');
+            btn.disabled = true;
+            try {
+                await addInventoryItem({ name, category, status, quantity, updater, note });
+                showToast(`Đã thêm "${name}" vào danh sách!`);
+                document.getElementById('inventoryForm').reset();
+                closeInvModal();
+            } catch (err) {
+                console.error(err);
+                showToast('Không thể lưu dữ liệu. Vui lòng thử lại.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+// =========================================
+// THÔNG TIN THÀNH VIÊN (LAB MEMBERS)
+// =========================================
+let allMembers = [];
+
+function formatDobVN(isoDate) {
+    if (!isoDate) return '-';
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return isoDate;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function renderMembers() {
+    const tbody = document.getElementById('memberTableBody');
+    if (!tbody) return;
+
+        const q = (document.getElementById('memberSearchInput')?.value || '').toLowerCase().trim();
+    const filtered = allMembers.filter(m => !q || `${m.name || ''} ${m.mssv || ''} ${m.className || ''}`.toLowerCase().includes(q));
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="px-4 py-6 text-center text-slate-400 text-sm">
+                    Không tìm thấy thành viên phù hợp.
+                </td>
+            </tr>`;
+        return;
+    }
+
+
+    tbody.innerHTML = allMembers.map((m, idx) => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="px-4 py-3 text-center text-slate-500 font-medium">${idx + 1}</td>
+            <td class="px-4 py-3 font-semibold text-slate-800">${m.name || '-'}</td>
+            <td class="px-4 py-3 text-slate-600">${formatDobVN(m.dob)}</td>
+            <td class="px-4 py-3 text-slate-600 font-mono text-xs sm:text-sm">${m.mssv || '-'}</td>
+            <td class="px-4 py-3 text-slate-600">${m.className || '-'}</td>
+            <td class="px-4 py-3 text-slate-600">${m.phone || '-'}</td>
+            <td class="px-4 py-3 text-center">
+                <button type="button" onclick="deleteMember('${m.id}')" title="Xóa thành viên"
+                        class="px-2 py-1 text-xs font-semibold text-rose-500 hover:text-white hover:bg-rose-500 rounded-lg transition-colors">
+                    ×
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+window.openMemberModal = function() {
+    const modal = document.getElementById('memberModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        document.getElementById('memName')?.focus();
+    }
+};
+
+window.closeMemberModal = function() {
+    const modal = document.getElementById('memberModal');
+    if (modal) modal.classList.add('hidden');
+};
+
+window.deleteMember = async function(id) {
+    if (!id || !confirm('Bạn có chắc muốn xóa thành viên này?')) return;
+    try {
+        if (isCloudActive && db && !id.startsWith('local-')) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lab_members', id));
+        } else {
+            allMembers = allMembers.filter(m => m.id !== id);
+            renderMembers();
+        }
+        if (typeof showToast === 'function') showToast('Đã xóa thành viên.');
+    } catch (err) {
+        console.error(err);
+        alert('Không thể xóa thành viên. Vui lòng thử lại!');
+    }
+};
+
+document.getElementById('memberForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('memName').value.trim();
+    const dob = document.getElementById('memDob').value;
+    const mssv = document.getElementById('memId').value.trim();
+    const className = document.getElementById('memClass').value.trim();
+    const phone = document.getElementById('memPhone').value.trim();
+
+    if (!name || !mssv) {
+        if (typeof showToast === 'function') showToast('Vui lòng nhập Họ tên và MSSV.', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('btnSubmitMember');
+    btn.disabled = true;
+    try {
+        const entry = { name, dob, mssv, className, phone, createdAt: Date.now() };
+        if (isCloudActive && db) {
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'lab_members'), entry);
+        } else {
+            allMembers.push({ id: 'local-' + Math.random().toString(36).slice(2, 9), ...entry });
+            renderMembers();
+        }
+        if (typeof showToast === 'function') showToast(`Đã thêm thành viên ${name}!`);
+        document.getElementById('memberForm').reset();
+        closeMemberModal();
+    } catch (err) {
+        console.error(err);
+        alert('Không thể lưu thành viên. Vui lòng thử lại!');
+    } finally {
+        btn.disabled = false;
+    }
+});
+
+// =========================================
+// QUẢN LÝ LAB & GHI CHÚ ĐI TRỄ / VẮNG MẶT
+// =========================================
+let allManagers = [];
+const MANAGER_PASS = 'TTTTLQT'; // Đổi mật khẩu của bạn tại đây
+let isManagerUnlocked = false;
+
+function checkManagerPass() {
+    if (isManagerUnlocked) return true;
+    const pass = prompt('Nhập mật khẩu Quản lý Lab để thao tác:');
+    if (pass === MANAGER_PASS) {
+        isManagerUnlocked = true;
+        return true;
+    }
+    if (pass !== null) alert('Mật khẩu không đúng!');
+    return false;
+}
+
+let allAbsences = [];
+function renderManager() {
+    const body = document.getElementById('managerCardBody');
+    if (!body) return;
+
+    if (allManagers.length === 0) {
+        body.innerHTML = `<p class="text-slate-400 text-center py-4">Chưa có thông tin. Bấm <b>Thêm</b> để bổ sung.</p>`;
+        return;
+    }
+
+    body.innerHTML = allManagers.map(m => `
+        <div class="relative p-3 rounded-xl border border-slate-100 bg-slate-50/60 space-y-1.5">
+            <button type="button" onclick="deleteManager('${m.id}')" title="Xóa"
+                    class="absolute top-2 right-2 px-1.5 py-0.5 text-xs font-bold text-rose-500 hover:text-white hover:bg-rose-500 rounded-md transition-colors">×</button>
+            <div class="text-sm font-bold text-slate-900 pr-6">${m.name || '-'}</div>
+            ${m.role ? `<div class="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 inline-block px-2 py-0.5 rounded-md">${m.role}</div>` : ''}
+            <div class="pt-1 space-y-0.5 text-xs text-slate-600">
+                <div><span class="text-slate-400">SĐT:</span> <span class="font-medium text-slate-800">${m.phone || '-'}</span></div>
+                <div><span class="text-slate-400">Email/Zalo:</span> <span class="font-medium text-slate-800">${m.email || '-'}</span></div>
+                ${m.note ? `<div class="pt-1 text-slate-500 border-t border-slate-200/60">${m.note}</div>` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+window.openManagerModal = function() {
+if (!checkManagerPass()) return;
+    document.getElementById('managerForm')?.reset();
+    document.getElementById('managerModal')?.classList.remove('hidden');
+    document.getElementById('mgrName')?.focus();
+};
+
+window.closeManagerModal = function() {
+    document.getElementById('managerModal')?.classList.add('hidden');
+};
+
+window.deleteManager = async function(id) {
+if (!checkManagerPass()) return;
+    if (!id || !confirm('Bạn có chắc muốn xóa người Quản lý Lab này?')) return;
+    try {
+        if (isCloudActive && db && !id.startsWith('local-')) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lab_managers', id));
+        } else {
+            allManagers = allManagers.filter(m => m.id !== id);
+            renderManager();
+        }
+        if (typeof showToast === 'function') showToast('Đã xóa thông tin Quản lý Lab.');
+    } catch (err) {
+        console.error(err);
+        alert('Không thể xóa. Vui lòng thử lại!');
+    }
+};
+
+document.getElementById('managerForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+        name: document.getElementById('mgrName').value.trim(),
+        role: document.getElementById('mgrRole').value.trim(),
+        phone: document.getElementById('mgrPhone').value.trim(),
+        email: document.getElementById('mgrEmail').value.trim(),
+        note: document.getElementById('mgrNote').value.trim(),
+        createdAt: Date.now()
+    };
+    if (!data.name) return;
+
+    const btn = document.getElementById('btnSubmitManager');
+    btn.disabled = true;
+    try {
+        if (isCloudActive && db) {
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'lab_managers'), data);
+        } else {
+            allManagers.push({ id: 'local-' + Math.random().toString(36).slice(2, 9), ...data });
+            renderManager();
+        }
+        if (typeof showToast === 'function') showToast(`Đã thêm ${data.name} vào danh sách Quản lý Lab!`);
+        document.getElementById('managerForm').reset();
+        closeManagerModal();
+    } catch (err) {
+        console.error(err);
+        alert('Không thể lưu thông tin Quản lý Lab!');
+    } finally {
+        btn.disabled = false;
+    }
+});
+
+function renderAbsences() {
+    const tbody = document.getElementById('absenceTableBody');
+    if (!tbody) return;
+
+    if (allAbsences.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400 text-sm">Chưa có ghi chú đi trễ hoặc vắng mặt nào.</td></tr>`;
+        return;
+    }
+    const q = (document.getElementById('absenceSearchInput')?.value || '').toLowerCase().trim();
+    const filtered = allAbsences.filter(a => !q || `${a.name || ''} ${a.date || ''} ${a.note || ''}`.toLowerCase().includes(q));
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400 text-sm">Không tìm thấy ghi chú phù hợp.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = filtered.map(item => {
+        const badge = item.status === 'absent'
+            ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-rose-100 text-rose-700">Vắng mặt</span>`
+            : `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-700">Đi trễ</span>`;
+        return `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${typeof formatDobVN === 'function' ? formatDobVN(item.date) : (item.date || '-')}</td>
+            <td class="px-4 py-3 font-semibold text-slate-800">${item.name || '-'}</td>
+            <td class="px-4 py-3 text-slate-600 text-xs whitespace-nowrap">${item.shift || '-'}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${badge}</td>
+            <td class="px-4 py-3 text-slate-600">${item.note || '-'}</td>
+            <td class="px-4 py-3 text-center">
+                <button type="button" onclick="deleteAbsence('${item.id}')" title="Xóa ghi chú"
+                        class="px-2 py-1 text-xs font-semibold text-rose-500 hover:text-white hover:bg-rose-500 rounded-lg transition-colors">×</button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+window.openAbsenceModal = function() {
+    const dateInput = document.getElementById('absDate');
+    if (dateInput && !dateInput.value) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+    }
+    document.getElementById('absenceModal')?.classList.remove('hidden');
+    document.getElementById('absName')?.focus();
+};
+
+window.closeAbsenceModal = function() {
+    document.getElementById('absenceModal')?.classList.add('hidden');
+};
+
+window.deleteAbsence = async function(id) {
+    if (!id || !confirm('Bạn có chắc muốn xóa ghi chú này?')) return;
+    try {
+        if (isCloudActive && db && !id.startsWith('local-')) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lab_absences', id));
+        } else {
+            allAbsences = allAbsences.filter(a => a.id !== id);
+            renderAbsences();
+        }
+        if (typeof showToast === 'function') showToast('Đã xóa ghi chú.');
+    } catch (err) {
+        console.error(err);
+        alert('Không thể xóa ghi chú!');
+    }
+};
+
+document.getElementById('absenceForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const entry = {
+        date: document.getElementById('absDate').value,
+        shift: document.getElementById('absShift').value,
+        name: document.getElementById('absName').value.trim(),
+        status: document.getElementById('absStatus').value,
+        note: document.getElementById('absNote').value.trim(),
+        createdAt: Date.now()
+    };
+    if (!entry.name || !entry.date) return;
+
+    const btn = document.getElementById('btnSubmitAbsence');
+    btn.disabled = true;
+    try {
+        if (isCloudActive && db) {
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'lab_absences'), entry);
+        } else {
+            allAbsences.unshift({ id: 'local-' + Math.random().toString(36).slice(2, 9), ...entry });
+            renderAbsences();
+        }
+        if (typeof showToast === 'function') showToast('Đã lưu ghi chú!');
+        document.getElementById('absenceForm').reset();
+        closeAbsenceModal();
+    } catch (err) {
+        console.error(err);
+        alert('Không thể lưu ghi chú!');
+    } finally {
+        btn.disabled = false;
+    }
+});
+// =========================================
+// TÍNH NĂNG MỞ RỘNG (GỢI Ý TÊN, LOGBOOK, CẢNH BÁO, ZALO, CSV)
+// =========================================
+let allLogbook = [];
+
+// 1. Tự động cập nhật gợi ý tên (datalist) từ danh sách thành viên
+function updateMemberSuggestions() {
+    const dl = document.getElementById('memberNameSuggestions');
+    if (!dl || typeof allMembers === 'undefined') return;
+    dl.innerHTML = allMembers.map(m => `<option value="${m.name || ''}"></option>`).join('');
+}
+
+// 2. Cảnh báo hóa chất sắp hết / cần mua (gọi khi inventory cập nhật)
+function checkLowStockWarning() {
+    const banner = document.getElementById('lowStockBanner');
+    const textEl = document.getElementById('lowStockText');
+    if (!banner || !textEl || typeof allInventory === 'undefined') return;
+    const lowItems = allInventory.filter(item => {
+        const st = (item.status || '').toLowerCase();
+        return st.includes('hết') || st.includes('thấp') || st.includes('mua') || st.includes('hỏng');
+    });
+    if (lowItems.length === 0) {
+        banner.classList.add('hidden');
+    } else {
+        textEl.textContent = lowItems.map(i => `${i.name} (${i.status || 'cần kiểm tra'})`).join(', ');
+        banner.classList.remove('hidden');
+    }
+}
+// Tự động kiểm tra lại cảnh báo & gợi ý tên mỗi 2 giây
+setInterval(() => {
+    updateMemberSuggestions();
+    checkLowStockWarning();
+}, 2000);
+
+// 3. Logbook Thiết bị
+function renderLogbook() {
+    const tbody = document.getElementById('logbookTableBody');
+    if (!tbody) return;
+    if (allLogbook.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Chưa có lượt đăng ký thiết bị nào.</td></tr>`;
+        return;
+    }
+    const statusMap = {
+        booked: `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-700">Đã đặt</span>`,
+        in_use: `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-violet-100 text-violet-700">Đang dùng</span>`,
+        done: `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">Hoàn thành</span>`
+    };
+    tbody.innerHTML = allLogbook.map(l => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${typeof formatDobVN === 'function' ? formatDobVN(l.date) : (l.date || '-')}</td>
+            <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${l.time || '-'}</td>
+            <td class="px-4 py-3 font-semibold text-slate-800">${l.device || '-'}</td>
+            <td class="px-4 py-3 text-slate-700">${l.user || '-'}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${statusMap[l.status] || l.status || '-'}</td>
+            <td class="px-4 py-3 text-slate-600">${l.note || '-'}</td>
+            <td class="px-4 py-3 text-center">
+                <button type="button" onclick="deleteLogbook('${l.id}')" class="px-2 py-1 text-xs font-semibold text-rose-500 hover:text-white hover:bg-rose-500 rounded-lg">×</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+window.openLogbookModal = function() {
+    const d = document.getElementById('logDate');
+    if (d && !d.value) d.value = new Date().toISOString().split('T')[0];
+    document.getElementById('logbookModal')?.classList.remove('hidden');
+};
+window.closeLogbookModal = function() {
+    document.getElementById('logbookModal')?.classList.add('hidden');
+};
+window.deleteLogbook = async function(id) {
+    if (!id || !confirm('Xóa lượt đăng ký thiết bị này?')) return;
+    try {
+        if (isCloudActive && db && !id.startsWith('local-')) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lab_logbook', id));
+        } else {
+            allLogbook = allLogbook.filter(x => x.id !== id);
+            renderLogbook();
+        }
+        if (typeof showToast === 'function') showToast('Đã xóa lượt dùng thiết bị.');
+    } catch (err) {
+        console.error(err);
+    }
+};
+document.getElementById('logbookForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const entry = {
+        date: document.getElementById('logDate').value,
+        time: document.getElementById('logTime').value.trim(),
+        device: document.getElementById('logDevice').value.trim(),
+        user: document.getElementById('logUser').value.trim(),
+        status: document.getElementById('logStatus').value,
+        note: document.getElementById('logNote').value.trim(),
+        createdAt: Date.now()
+    };
+    const btn = document.getElementById('btnSubmitLogbook');
+    btn.disabled = true;
+    try {
+        if (isCloudActive && db) {
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'lab_logbook'), entry);
+        } else {
+            allLogbook.unshift({ id: 'local-' + Math.random().toString(36).slice(2, 9), ...entry });
+            renderLogbook();
+        }
+        if (typeof showToast === 'function') showToast('Đã lưu lịch dùng thiết bị!');
+        document.getElementById('logbookForm').reset();
+        closeLogbookModal();
+    } catch (err) {
+        console.error(err);
+    } finally {
+        btn.disabled = false;
+    }
+});
+
+// 4. Copy lịch ngày mai gửi Zalo
+window.copyTomorrowSchedule = function() {
+    const tmr = new Date();
+    tmr.setDate(tmr.getDate() + 1);
+    const iso = tmr.toISOString().split('T')[0];
+    const displayDate = `${tmr.getDate()}/${tmr.getMonth() + 1}/${tmr.getFullYear()}`;
+    const list = (typeof allRegistrations !== 'undefined' ? allRegistrations : []).filter(r => r.date === iso);
+
+    const morning = list.filter(r => r.shift === 'morning').map(r => r.name);
+    const afternoon = list.filter(r => r.shift === 'afternoon').map(r => r.name);
+    const cleaning = list.filter(r => r.shift === 'cleaning').map(r => r.name);
+
+    const text = [
+        `📋 LỊCH LÊN LAB NGÀY MAI (${displayDate})`,
+        `• Ca sáng (8h-12h): ${morning.length ? morning.join(', ') : 'Chưa có ai'}`,
+        `• Ca chiều (13h-17h): ${afternoon.length ? afternoon.join(', ') : 'Chưa có ai'}`,
+        `• Trực vệ sinh: ${cleaning.length ? cleaning.join(', ') : 'Chưa phân công'}`
+    ].join('\n');
+
+    navigator.clipboard.writeText(text).then(() => {
+        if (typeof showToast === 'function') showToast('Đã copy lịch ngày mai! Dán vào Zalo ngay nhé.');
+        else alert('Đã copy:\n' + text);
+    });
+};
+
+// 5. Xuất CSV Thành viên & Đi trễ / Vắng mặt
+function downloadCSV(filename, headers, rows) {
+    const bom = '\uFEFF';
+    const csv = bom + [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+}
+window.exportMembersCSV = function() {
+    const rows = (typeof allMembers !== 'undefined' ? allMembers : []).map((m, i) => [i + 1, m.name, m.dob, m.mssv, m.className, m.phone]);
+    downloadCSV('danh_sach_thanh_vien_lab.csv', ['STT', 'Họ và tên', 'Ngày sinh', 'MSSV', 'Lớp', 'Số điện thoại'], rows);
+};
+window.exportAbsencesCSV = function() {
+    const rows = (typeof allAbsences !== 'undefined' ? allAbsences : []).map(a => [a.date, a.name, a.shift, a.status === 'absent' ? 'Vắng mặt' : 'Đi trễ', a.note]);
+    downloadCSV('ghi_chu_di_tre_vang_mat.csv', ['Ngày', 'Họ và tên', 'Ca', 'Trạng thái', 'Lý do / Ghi chú'], rows);
+};
+window.switchTab = function(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+            ? 'tab-btn whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-sky-600 text-white shadow-sm transition-colors'
+            : 'tab-btn whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors';
+    });
+    document.querySelectorAll('[data-section]').forEach(sec => {
+        sec.style.display = (tabName === 'all' || sec.dataset.section === tabName) ? '' : 'none';
+    });
+};
+// ===== 1. LỊCH SỬ SỬ DỤNG HÓA CHẤT (ĐỒNG BỘ FIRESTORE) =====
+window.chemLogs = [];
+
+window.openChemLogModal = async function() {
+    const date = prompt('Nhập ngày sử dụng (YYYY-MM-DD):', new Date().toISOString().slice(0, 10));
+    if (!date) return;
+    const chemName = prompt('Tên hóa chất đã dùng:');
+    if (!chemName) return;
+    const amount = prompt('Lượng đã lấy (VD: 50 mL, 10 g):');
+    if (!amount) return;
+    const user = prompt('Người sử dụng:');
+    if (!user) return;
+    const note = prompt('Ghi chú (nếu có):') || '';
+
+    try {
+        await addDoc(collection(db, 'chem_logs'), {
+            date, chemName, amount, user, note,
+            createdAt: Date.now()
+        });
+        if (typeof showToast === 'function') showToast('Đã lưu hóa chất lên hệ thống!');
+    } catch (err) {
+        alert('Lỗi lưu Firestore: ' + err.message);
+    }
+};
+
+window.deleteChemLog = async function(id) {
+    if (!confirm('Xóa dòng ghi nhận này?')) return;
+    try {
+        await deleteDoc(doc(db, 'chem_logs', id));
+    } catch (err) {
+        alert('Lỗi xóa: ' + err.message);
+    }
+};
+
+window.renderChemLogs = function() {
+    const tbody = document.getElementById('chemLogTableBody');
+    if (!tbody) return;
+    const filterDate = document.getElementById('chemFilterDate')?.value || '';
+    const filtered = window.chemLogs.filter(item => !filterDate || item.date === filterDate);
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400 text-xs">Chưa có hóa chất nào được ghi nhận.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = filtered.map(item => `
+        <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 text-slate-600">${item.date}</td>
+            <td class="px-4 py-2.5 font-medium text-slate-800">${item.chemName}</td>
+            <td class="px-4 py-2.5 text-cyan-700 font-semibold">${item.amount}</td>
+            <td class="px-4 py-2.5 text-slate-700">${item.user}</td>
+            <td class="px-4 py-2.5 text-slate-500 text-xs">${item.note || ''}</td>
+            <td class="px-4 py-2.5 text-center">
+                <button type="button" onclick="deleteChemLog('${item.id}')" class="text-rose-500 hover:text-rose-700 text-xs font-semibold">Xóa</button>
+            </td>
+        </tr>
+    `).join('');
+};
+
+// ===== 2. KHO TÀI LIỆU / SOP (ĐỒNG BỘ FIRESTORE) =====
+window.labDocs = [];
+window.currentDocFolder = '';
+
+window.setDocFolder = function(folder) {
+    window.currentDocFolder = folder;
+    document.querySelectorAll('.doc-folder-btn').forEach(btn => {
+        const text = btn.textContent.trim();
+        const isActive = (folder === '' && text === 'Tất cả') || text === folder;
+        btn.className = isActive
+            ? 'doc-folder-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-blue-600 text-white'
+            : 'doc-folder-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-600';
+    });
+    window.renderDocs();
+};
+
+window.openDocModal = async function() {
+    const title = prompt('Tên tài liệu / SOP:');
+    if (!title) return;
+    const url = prompt('Đường link tài liệu (Google Drive / PDF...):');
+    if (!url) return;
+    const folder = prompt('Chọn thư mục (SOP / Quy trình, MSDS / An toàn, Hướng dẫn máy, Biểu mẫu / Khác):', 'SOP / Quy trình') || 'Biểu mẫu / Khác';
+
+    try {
+        await addDoc(collection(db, 'lab_docs'), {
+            title, url, folder,
+            createdAt: Date.now()
+        });
+        if (typeof showToast === 'function') showToast('Đã thêm tài liệu lên hệ thống!');
+    } catch (err) {
+        alert('Lỗi lưu tài liệu: ' + err.message);
+    }
+};
+
+window.deleteDoc = async function(id) {
+    if (!confirm('Xóa tài liệu này?')) return;
+    try {
+        await deleteDoc(doc(db, 'lab_docs', id));
+    } catch (err) {
+        alert('Lỗi xóa: ' + err.message);
+    }
+};
+
+window.renderDocs = function() {
+    const body = document.getElementById('docListBody');
+    if (!body) return;
+    const filtered = window.labDocs.filter(doc => !window.currentDocFolder || doc.folder === window.currentDocFolder);
+
+    if (filtered.length === 0) {
+        body.innerHTML = '<p class="text-center text-slate-400 text-xs py-6">Chưa có tài liệu nào trong thư mục này.</p>';
+        return;
+    }
+
+    body.innerHTML = filtered.map(doc => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50">
+            <div>
+                <a href="${doc.url}" target="_blank" class="text-sm font-semibold text-blue-600 hover:underline">${doc.title}</a>
+                <p class="text-[11px] text-slate-500 mt-0.5">${doc.folder}</p>
+            </div>
+            <button type="button" onclick="deleteDoc('${doc.id}')" class="text-rose-500 hover:text-rose-700 text-xs font-semibold">Xóa</button>
+        </div>
+    `).join('');
+};
+
+// ===== 3. LẮNG NGHE DỮ LIỆU THỜI GIAN THỰC =====
+window.startExtraListeners = function() {
+    if (typeof db !== 'undefined' && db && typeof onSnapshot === 'function') {
+        onSnapshot(collection(db, 'chem_logs'), (snapshot) => {
+            window.chemLogs = snapshot.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            window.renderChemLogs();
+        });
+
+        onSnapshot(collection(db, 'lab_docs'), (snapshot) => {
+            window.labDocs = snapshot.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            window.renderDocs();
+        });
+    } else {
+        // Nếu db chưa kịp khởi tạo thì đợi 0.5 giây rồi thử lại
+        setTimeout(window.startExtraListeners, 500);
+    }
+};
+
+// Gọi sau khi initBackend() bắt đầu chạy
+setTimeout(window.startExtraListeners, 300);
+
+
+        // Start App
+        initBackend();
+    </script>
+</body>
+</html>
